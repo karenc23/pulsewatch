@@ -69,7 +69,31 @@ Tests cover retry behavior, URL validation, source hashing, worker checks, and c
 
 ## Load test
 
-The [measured baseline](reports/load-test.json) recorded 1,000 requests at concurrency 20 with zero failures, approximately 658 requests per second, and p95 latency of 73.46 ms. The generator ran inside the API container against the cached dashboard with three demo monitors. This result reflects that local setup.
+The [original burst baseline](reports/load-test.json) recorded 1,000 requests at concurrency 20 with zero failures. The generator ran inside the API container against the cached dashboard with three demo monitors.
+
+### Sustained benchmark
+
+The sustained benchmark uses 50 mock endpoints checked every 10 seconds. It targets `GET /api/dashboard` with 20 concurrent clients and no delay between requests. Each client waits for its response before sending the next request.
+
+The [five minute report](reports/sustained-load.json) recorded **239,366 requests**, **797.83 requests/sec**, and **zero failures**. Latency was **16.65 ms p50**, **74.44 ms p95**, and **126.87 ms p99**. The worker recorded 1,450 successful checks across all 50 monitors during the run, with an average gap of 10.32 seconds between checks.
+
+The host was an Apple M5 with 10 logical CPUs and 16 GiB RAM, running macOS 26.2. Docker Engine 29.3.1 had 10 CPUs and about 7.65 GiB RAM allocated. The generator ran in a separate container on the same host. The API used one Uvicorn process with access logging disabled. These measurements describe this local setup.
+
+The p95 latency is the time within which 95% of observed requests completed. The dashboard uses a four second Redis cache, so this benchmark measures the cached dashboard path with periodic database refreshes.
+
+To reproduce it, enable `ALLOW_PRIVATE_TARGETS=true` in your local `.env` and run
+
+```bash
+export API_PORT=18010 DEMO_PORT=18011
+docker compose -p pulsewatch-benchmark -f compose.yaml -f compose.benchmark.yaml --profile demo up --build -d --wait
+docker compose -p pulsewatch-benchmark -f compose.yaml -f compose.benchmark.yaml --profile demo exec -T api \
+  python scripts/seed_mock.py --api http://api:8000 --count 50 --interval 10
+docker compose -p pulsewatch-benchmark -f compose.yaml -f compose.benchmark.yaml --profile demo run --build --rm -T load \
+  > reports/sustained-load.json
+docker compose -p pulsewatch-benchmark -f compose.yaml -f compose.benchmark.yaml --profile demo down
+```
+
+The load generator runs in a separate container on the same Docker host. The report includes 30 second windows to show how throughput and latency vary over the run. The benchmark stack uses its own PostgreSQL volume.
 
 To measure your own environment, install the Python dependencies in a virtual environment and run
 

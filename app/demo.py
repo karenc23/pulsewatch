@@ -13,6 +13,13 @@ log = logging.getLogger(__name__)
 async def healthy():
     return {"ok": True}
 
+@app.get("/mock/{ident}")
+async def mock_endpoint(ident: int):
+    if not 1 <= ident <= 1000:
+        raise HTTPException(404, "Unknown mock endpoint")
+    await asyncio.sleep((ident % 5) * 0.005)
+    return {"ok": True, "endpoint": ident}
+
 @app.get("/slow")
 async def slow():
     await asyncio.sleep(1.5)
