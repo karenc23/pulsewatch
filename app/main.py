@@ -1,5 +1,7 @@
 import json
 import hmac
+from pathlib import Path
+from typing import Literal
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Header, HTTPException, Query, Response
@@ -8,10 +10,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import Integer, cast, delete, func, select, text
+from sqlalchemy.orm import aliased
 from .config import REDIS_URL, SECURITY_EVENT_TOKEN
 from .db import Alert, Check, Monitor, Session, engine, init_db
 from .probe import validate_url
 from .security import record_failure
+from .insights import router as insights_router
 
 cache = Redis.from_url(REDIS_URL, decode_responses=True)
 
@@ -23,6 +27,8 @@ async def lifespan(app):
     await engine.dispose()
 
 app = FastAPI(title="PulseWatch", version="1.0.0", lifespan=lifespan)
+app.state.cache = cache
+app.include_router(insights_router)
 
 class MonitorCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -64,7 +70,7 @@ async def login_failure(body: LoginFailureEvent, x_event_token: str = Header(def
 
 async def invalidate():
     try:
-        await cache.delete("dashboard")
+        await cache.delete("dashboard", "insights:1h", "insights:6h", "insights:24h")
     except RedisError:
         pass
 
@@ -130,12 +136,27 @@ async def checks(ident: int, limit: int = Query(100, ge=1, le=1000)):
                  "attempts": r.attempts, "error": r.error} for r in rows]
 
 @app.get("/api/alerts")
-async def alerts(limit: int = Query(50, ge=1, le=200)):
+async def alerts(limit: int = Query(50, ge=1, le=200),
+                 kind: Literal["firing", "recovery", "security"] | None = None):
     async with Session() as db:
-        rows = (await db.scalars(select(Alert).order_by(Alert.id.desc()).limit(limit))).all()
-        return [{"id": r.id, "monitor_id": r.monitor_id, "kind": r.kind,
+        recovery = aliased(Alert)
+        resolved = select(func.min(recovery.created_at)).where(
+            recovery.monitor_id == Alert.monitor_id, recovery.kind == "recovery",
+            recovery.id > Alert.id).correlate(Alert).scalar_subquery()
+        query = select(Alert, Monitor.name, Monitor.enabled, Monitor.state, resolved).join(Monitor, Monitor.id == Alert.monitor_id)
+        if kind:
+            query = query.where(Alert.kind == kind)
+        rows = (await db.execute(query.order_by(Alert.id.desc()).limit(limit))).all()
+        return [{"id": r.id, "monitor_id": r.monitor_id, "monitor_name": name, "monitor_enabled": enabled,
+                 "monitor_state": state, "kind": r.kind,
                  "message": r.message, "created_at": r.created_at,
-                 "delivered": r.delivered, "delivery_attempts": r.delivery_attempts} for r in rows]
+                 "resolved_at": resolved_at if r.kind == "firing" else None,
+                 "delivered": r.delivered, "delivery_attempts": r.delivery_attempts}
+                for r, name, enabled, state, resolved_at in rows]
+
+@app.get("/api/benchmark")
+async def benchmark():
+    return json.loads(Path("reports/sustained-load.json").read_text())
 
 @app.get("/api/dashboard")
 async def dashboard():

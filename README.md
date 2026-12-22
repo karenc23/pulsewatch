@@ -6,6 +6,10 @@ Built with Python, FastAPI, PostgreSQL, Redis, and Docker Compose.
 
 ![PulseWatch dashboard showing live endpoint health](docs/dashboard.jpg)
 
+The workspace includes an overview with percentile trends, endpoint uptime timelines, searchable monitor inventory, alert history, failed login detection, and a benchmark view. Select a time range to change the overview and monitor aggregates. The monitor detail dialog shows recent checks and lets you pause or resume a monitor.
+
+![PulseWatch monitor inventory with recent uptime and latency trends](docs/monitors.jpg)
+
 ## Start the demo
 
 Install Docker with Compose, then run
@@ -80,6 +84,8 @@ The [five minute report](reports/sustained-load.json) recorded **239,366 request
 The host was an Apple M5 with 10 logical CPUs and 16 GiB RAM, running macOS 26.2. Docker Engine 29.3.1 had 10 CPUs and about 7.65 GiB RAM allocated. The generator ran in a separate container on the same host. The API used one Uvicorn process with access logging disabled. These measurements describe this local setup.
 
 The p95 latency is the time within which 95% of observed requests completed. The dashboard uses a four second Redis cache, so this benchmark measures the cached dashboard path with periodic database refreshes.
+
+The newer interactive views also request `GET /api/insights`, which aggregates trend buckets and recent checks. The recorded benchmark predates that endpoint and does not measure its cost.
 
 To reproduce it, enable `ALLOW_PRIVATE_TARGETS=true` in your local `.env` and run
 
