@@ -3,7 +3,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import or_, select
-from .config import WEBHOOK_URL
+from .config import WEBHOOK_FORMAT, WEBHOOK_URL
 from .db import Alert, Check, Monitor, Session, init_db
 from .probe import client, notify, probe
 
@@ -60,9 +60,14 @@ async def deliver_one(session):
         if not alert:
             return
         try:
-            alert.delivered = await notify(session, WEBHOOK_URL, {
+            payload = {
                 "id": alert.id, "monitor_id": alert.monitor_id,
-                "kind": alert.kind, "message": alert.message})
+                "kind": alert.kind, "message": alert.message}
+            if WEBHOOK_FORMAT == "discord":
+                payload = {"content": f"[PulseWatch {alert.kind}] {alert.message} (event {alert.id})"}
+            elif WEBHOOK_FORMAT == "slack":
+                payload = {"text": f"[PulseWatch {alert.kind}] {alert.message} (event {alert.id})"}
+            alert.delivered = await notify(session, WEBHOOK_URL, payload)
         except Exception as exc:
             log.warning("Webhook delivery failed: %s", type(exc).__name__)
         alert.delivery_attempts += 1

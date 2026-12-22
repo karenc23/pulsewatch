@@ -36,6 +36,7 @@ services:
   demo:
     build: .
     command: ["uvicorn", "app.demo:app", "--host", "0.0.0.0", "--port", "8001"]
+    env_file: .env
     profiles: ["demo"]
     ports: ["127.0.0.1:${DEMO_PORT:-8001}:8001"]
 volumes:

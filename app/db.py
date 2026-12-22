@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, func, text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from .config import DATABASE_URL
@@ -50,6 +50,22 @@ class Alert(Base):
     delivered: Mapped[bool] = mapped_column(Boolean, default=False)
     delivery_attempts: Mapped[int] = mapped_column(default=0)
     next_delivery: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+class LoginFailure(Base):
+    __tablename__ = "login_failures"
+    __table_args__ = (Index("ix_login_failures_source_time", "monitor_id", "source_hash", "created_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    monitor_id: Mapped[int] = mapped_column(ForeignKey("monitors.id", ondelete="CASCADE"))
+    source_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+class SecurityIncident(Base):
+    __tablename__ = "security_incidents"
+    __table_args__ = (UniqueConstraint("monitor_id", "source_hash"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    monitor_id: Mapped[int] = mapped_column(ForeignKey("monitors.id", ondelete="CASCADE"))
+    source_hash: Mapped[str] = mapped_column(String(64))
+    last_alert_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 async def init_db():
     async with engine.begin() as conn:

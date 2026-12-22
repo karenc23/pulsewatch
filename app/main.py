@@ -1,15 +1,17 @@
 import json
+import hmac
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import Integer, cast, delete, func, select, text
-from .config import REDIS_URL
+from .config import REDIS_URL, SECURITY_EVENT_TOKEN
 from .db import Alert, Check, Monitor, Session, engine, init_db
 from .probe import validate_url
+from .security import record_failure
 
 cache = Redis.from_url(REDIS_URL, decode_responses=True)
 
@@ -20,7 +22,7 @@ async def lifespan(app):
     await cache.aclose()
     await engine.dispose()
 
-app = FastAPI(title="Mini Datadog", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="PulseWatch", version="1.0.0", lifespan=lifespan)
 
 class MonitorCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -46,6 +48,19 @@ class MonitorView(MonitorCreate):
 
 class EnabledUpdate(BaseModel):
     enabled: bool
+
+class LoginFailureEvent(BaseModel):
+    monitor_id: int = Field(gt=0)
+    source: str = Field(min_length=1, max_length=200)
+
+@app.post("/api/security/login-failures", status_code=201)
+async def login_failure(body: LoginFailureEvent, x_event_token: str = Header(default="")):
+    if not SECURITY_EVENT_TOKEN or not hmac.compare_digest(x_event_token, SECURITY_EVENT_TOKEN):
+        raise HTTPException(403, "Invalid event token")
+    result = await record_failure(body.monitor_id, body.source)
+    if result is None:
+        raise HTTPException(404, "Monitor not found")
+    return result
 
 async def invalidate():
     try:

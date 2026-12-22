@@ -1,8 +1,21 @@
-name: Container build
+name: PulseWatch tests
 on: [push, pull_request]
 jobs:
-  build:
+  integration:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t pulseboard .
+      - name: Configure local stack
+        run: |
+          cp .env.example .env
+          sed -i 's/ALLOW_PRIVATE_TARGETS=false/ALLOW_PRIVATE_TARGETS=true/' .env
+      - name: Start stack
+        run: docker compose --profile demo up --build -d --wait
+      - name: Run tests
+        run: docker compose exec -T -e TEST_BASE_URL=http://api:8000 api python -m unittest discover -s tests -v
+      - name: Show logs
+        if: failure()
+        run: docker compose --profile demo logs
+      - name: Stop stack
+        if: always()
+        run: docker compose --profile demo down -v
