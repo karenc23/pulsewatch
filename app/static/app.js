@@ -26,7 +26,12 @@ const ms = n => n == null ? '—' : Number(n).toLocaleString(undefined, {maximum
 const number = n => Number(n || 0).toLocaleString();
 const time = value => new Date(value).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 const date = value => new Date(value).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
-const colors = {p50:'#57d6bc', p95:'#7b9cff', p99:'#c39bfa'};
+const colors = {};
+function updateChartColors() {
+  const style = getComputedStyle(document.documentElement);
+  for (const key of ['p50','p95','p99']) colors[key] = style.getPropertyValue('--chart-' + key).trim();
+}
+updateChartColors();
 const pages = {
   overview:['Overview','WORKSPACE OVERVIEW','Live health and performance across your endpoints.'],
   monitors:['Monitors','ENDPOINT INVENTORY','Inspect endpoint health, recent checks and response times.'],
@@ -185,7 +190,7 @@ function sparkline(samples) {
   if (!samples.length) return graph;
   const max = Math.max(1, ...samples.map(s => s.latency_ms));
   const points = samples.map((s,i) => (3 + i*104/Math.max(1,samples.length-1)) + ',' + (29-s.latency_ms/max*25)).join(' ');
-  graph.append(svg('polyline', {points, fill:'none', stroke:'#7b9cff', 'stroke-width':2,
+  graph.append(svg('polyline', {points, fill:'none', stroke:'var(--chart-spark)', 'stroke-width':2,
     'stroke-linecap':'round','stroke-linejoin':'round'}));
   return graph;
 }
@@ -359,6 +364,35 @@ $('form').onsubmit = async event => {
     await api('/api/monitors', json(body)); event.target.reset(); $('dialog').close(); await refresh();
   } catch (e) { $('form-error').textContent = e.message; }
 };
+const themeMedia = matchMedia('(prefers-color-scheme: dark)');
+function savedTheme() {
+  try { return localStorage.getItem('pulsewatch-theme'); } catch (_) { return null; }
+}
+function applyTheme(theme, persist = false) {
+  document.documentElement.dataset.theme = theme;
+  const next = theme === 'dark' ? 'Light' : 'Dark';
+  $('theme-label').textContent = next + ' mode';
+  $('theme-toggle').setAttribute('aria-label', 'Switch to ' + next.toLowerCase() + ' mode');
+  $('theme-toggle').title = 'Switch to ' + next.toLowerCase() + ' mode';
+  $('theme-icon').setAttribute('href', theme === 'dark' ? '#i-sun' : '#i-moon');
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#17110e' : '#fff5ea';
+  if (persist) {
+    try { localStorage.setItem('pulsewatch-theme', theme); } catch (_) {}
+  }
+  updateChartColors();
+  if (data && view === 'overview') renderChart();
+}
+$('theme-toggle').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+themeMedia.addEventListener('change', event => {
+  if (!['dark','light'].includes(savedTheme())) applyTheme(event.matches ? 'dark' : 'light');
+});
+window.addEventListener('storage', event => {
+  if (event.key === 'pulsewatch-theme' || event.key === null) {
+    const theme = savedTheme();
+    applyTheme(['dark','light'].includes(theme) ? theme : themeMedia.matches ? 'dark' : 'light');
+  }
+});
+applyTheme(document.documentElement.dataset.theme);
 window.addEventListener('hashchange',navigate);
 let resizeTimer;
 window.addEventListener('resize', () => {
