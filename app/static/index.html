@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulseboard · API observability</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><div class="brand"><span class="logo">⌁</span> Pulseboard <small>OBSERVABILITY</small></div><span id="connection" class="connection">Connecting</span></header>
+  <main>
+    <div class="heading"><div><p class="eyebrow">WORKSPACE / OVERVIEW</p><h1>API monitoring</h1><p class="muted">Live health and performance across your endpoints.</p></div><button id="add">+ Add monitor</button></div>
+    <section id="summary" class="summary" aria-label="Workspace summary"></section>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">MONITORS</p><h2>Endpoint health</h2></div><span class="tag">Last 60 minutes</span></div><div id="monitors"></div></section>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">INCIDENTS</p><h2>Recent alerts</h2></div></div><div id="alerts"></div></section>
+    <section id="detail" class="panel" hidden><div class="panel-head"><div><p class="eyebrow">DETAILS</p><h2 id="detail-title"></h2></div><button class="secondary" id="close-detail">Close</button></div><div id="chart"></div><div id="history"></div></section>
+    <p class="foot">Pulseboard · Refreshes every 5 seconds</p>
+  </main>
+  <dialog id="dialog"><form id="form"><h2>Add a monitor</h2><label>Name<input name="name" required maxlength="120" placeholder="Payments API"></label><label>Endpoint URL<input name="url" type="url" required placeholder="https://example.com/health"></label><div class="fields"><label>Interval (seconds)<input name="interval_seconds" type="number" min="5" value="30" required></label><label>Latency limit (ms)<input name="latency_threshold_ms" type="number" min="50" value="1000" required></label><label>Failures to alert<input name="failure_threshold" type="number" min="1" max="20" value="3" required></label><label>Retries<input name="retries" type="number" min="0" max="3" value="1" required></label></div><p id="form-error" role="alert"></p><div class="actions"><button type="button" class="secondary" id="cancel">Cancel</button><button type="submit">Create monitor</button></div></form></dialog>
+</body>
+</html>
