@@ -11,11 +11,12 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import Integer, cast, delete, func, select, text
 from sqlalchemy.orm import aliased
-from .config import REDIS_URL, SECURITY_EVENT_TOKEN
+from .config import REDIS_URL, SECURITY_EVENT_TOKEN, INSIGHTS_BENCHMARK_MODE
 from .db import Alert, Check, Monitor, Session, engine, init_db
 from .probe import validate_url
 from .security import record_failure
 from .insights import router as insights_router
+from .db_timing import query_times
 
 cache = Redis.from_url(REDIS_URL, decode_responses=True)
 
@@ -29,6 +30,21 @@ async def lifespan(app):
 app = FastAPI(title="PulseWatch", version="1.0.0", lifespan=lifespan)
 app.state.cache = cache
 app.include_router(insights_router)
+
+if INSIGHTS_BENCHMARK_MODE:
+    @app.middleware("http")
+    async def measure_insights_queries(request, call_next):
+        if request.url.path != "/api/insights":
+            return await call_next(request)
+        times = []
+        token = query_times.set(times)
+        try:
+            response = await call_next(request)
+            response.headers["Server-Timing"] = f"postgres;dur={sum(times):.2f}"
+            response.headers["X-Postgres-Query-Ms"] = ",".join(f"{t:.2f}" for t in times)
+            return response
+        finally:
+            query_times.reset(token)
 
 class MonitorCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)

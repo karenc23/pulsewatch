@@ -54,7 +54,7 @@ flowchart LR
 
 Workers claim due monitors using PostgreSQL row locks and expiring leases. Checks record the outcome, elapsed time, and attempts. Network errors and HTTP 429 or 5xx responses use bounded exponential backoff. Latency includes retries and backoff.
 
-Consecutive slow or failed checks trigger an alert. A healthy check after an alert emits a recovery event. The dashboard refreshes every five seconds and displays p50, p95, and p99 over the last hour. Redis caches aggregates for four seconds.
+Consecutive slow or failed checks trigger an alert. A healthy check after an alert emits a recovery event. The workspace refreshes every 15 seconds and displays p50, p95, and p99 for the selected time range. Redis caches analytics for five seconds. The original dashboard route uses a four second cache.
 
 ## Alert delivery
 
@@ -86,6 +86,35 @@ The host was an Apple M5 with 10 logical CPUs and 16 GiB RAM, running macOS 26.2
 The p95 latency is the time within which 95% of observed requests completed. The dashboard uses a four second Redis cache, so this benchmark measures the cached dashboard path with periodic database refreshes.
 
 The newer interactive views also request `GET /api/insights`, which aggregates trend buckets and recent checks. The recorded benchmark predates that endpoint and does not measure its cost.
+
+### Analytics benchmark
+
+The [analytics results](reports/analytics/summary.json) cover eight five minute runs of `GET /api/insights`. Each used 20 concurrent closed-loop clients, 50 or 100 active mock monitors, and a 1 hour or 24 hour window. All runs recorded zero HTTP failures.
+
+| Monitors | Window | Cache | Req/sec | HTTP p50 | HTTP p95 | HTTP p99 | PostgreSQL p95 per response |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 50 | 1h | Warm | 109.06 | 157.18 ms | 262.97 ms | 780.85 ms | 0 ms |
+| 50 | 1h | Forced miss | 52.89 | 371.35 ms | 439.72 ms | 507.72 ms | 207.85 ms |
+| 50 | 24h | Warm | 105.06 | 171.40 ms | 201.02 ms | 883.90 ms | 0 ms |
+| 50 | 24h | Forced miss | 38.95 | 506.26 ms | 624.87 ms | 686.94 ms | 375.87 ms |
+| 100 | 1h | Warm | 53.36 | 338.65 ms | 626.27 ms | 1,390.97 ms | 257.51 ms |
+| 100 | 1h | Forced miss | 24.42 | 781.20 ms | 1,140.38 ms | 1,391.12 ms | 509.05 ms |
+| 100 | 24h | Warm | 44.87 | 338.06 ms | 1,219.73 ms | 2,671.57 ms | 614.85 ms |
+| 100 | 24h | Forced miss | 16.69 | 1,163.32 ms | 1,546.72 ms | 1,983.91 ms | 979.55 ms |
+
+PostgreSQL time is the sum of cursor execution round trips per response. Cache hits contribute zero. Individual query percentiles and cache hit counts are in each run's JSON file. The warm runs include normal cache expiration and concurrent misses. Forced misses skip Redis reads and recompute every response.
+
+The host was an Apple M5 with 10 logical CPUs and 16 GiB RAM on macOS 26.2. Docker 29.3.1 had 10 CPUs and approximately 7.65 GiB RAM. The generator ran in a separate container on the same host. The stack used one Uvicorn process with access logging disabled.
+
+The database contained synthetic one-minute historical checks for the previous 24 hours, plus live probes scheduled every 10 seconds. These results describe this local dataset and hardware. The 100-monitor, 24-hour forced-miss run shows the cost of recomputing analytics under concurrent load.
+
+To reproduce the matrix, copy `.env.example` to `.env` and run
+
+```bash
+python3 scripts/benchmark_insights.py --output-dir reports/analytics-new
+```
+
+The isolated stack is removed after the run. The full matrix takes at least 40 minutes. See the [measurement guide](reports/README.md#analytics-benchmark) for details.
 
 To reproduce it, enable `ALLOW_PRIVATE_TARGETS=true` in your local `.env` and run
 

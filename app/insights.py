@@ -1,24 +1,30 @@
 from datetime import datetime, timedelta, timezone
 from typing import Literal
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from redis.exceptions import RedisError
 from sqlalchemy import Integer, cast, func, select, text
 from .db import Check, LoginFailure, Monitor, Session
+from .config import INSIGHTS_BENCHMARK_MODE
 import json
 
 router = APIRouter()
 WINDOWS = {"1h": (1, 30), "6h": (6, 300), "24h": (24, 1800)}
 
 @router.get("/api/insights")
-async def insights(request: Request, window: Literal["1h", "6h", "24h"] = "1h"):
+async def insights(request: Request, response: Response, window: Literal["1h", "6h", "24h"] = "1h"):
     cache = request.app.state.cache
     key = f"insights:{window}"
-    try:
-        cached = await cache.get(key)
-        if cached:
-            return json.loads(cached)
-    except RedisError:
-        pass
+    forced = INSIGHTS_BENCHMARK_MODE and request.headers.get("X-PulseWatch-Force-Miss") == "1"
+    cache_status = "FORCED_MISS" if forced else "MISS"
+    if not forced:
+        try:
+            cached = await cache.get(key)
+            if cached:
+                response.headers["X-Insights-Cache"] = "HIT"
+                return json.loads(cached)
+        except RedisError:
+            cache_status = "UNAVAILABLE"
+    response.headers["X-Insights-Cache"] = cache_status
     hours, step = WINDOWS[window]
     since = datetime.now(timezone.utc) - timedelta(hours=hours)
     async with Session() as db:

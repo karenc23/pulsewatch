@@ -1,0 +1,108 @@
+{
+  "timestamp_utc": "2026-12-22T22:57:17.673418+00:00",
+  "target": "http://api:8000/api/insights?window=24h",
+  "mode": "duration",
+  "requested_duration_seconds": 300,
+  "requests": 5019,
+  "concurrency": 20,
+  "elapsed_seconds": 300.739,
+  "requests_per_second": 16.69,
+  "failures": 0,
+  "latency_ms": {
+    "p50": 1163.32,
+    "p95": 1546.72,
+    "p99": 1983.91
+  },
+  "error_counts": {},
+  "windows_30_seconds": [
+    {
+      "start_second": 0,
+      "requests": 494,
+      "failures": 0,
+      "p95_ms": 1466.67
+    },
+    {
+      "start_second": 30,
+      "requests": 525,
+      "failures": 0,
+      "p95_ms": 1384.84
+    },
+    {
+      "start_second": 60,
+      "requests": 501,
+      "failures": 0,
+      "p95_ms": 1431.32
+    },
+    {
+      "start_second": 90,
+      "requests": 417,
+      "failures": 0,
+      "p95_ms": 2088.94
+    },
+    {
+      "start_second": 120,
+      "requests": 524,
+      "failures": 0,
+      "p95_ms": 1417.76
+    },
+    {
+      "start_second": 150,
+      "requests": 497,
+      "failures": 0,
+      "p95_ms": 1532.89
+    },
+    {
+      "start_second": 180,
+      "requests": 495,
+      "failures": 0,
+      "p95_ms": 1779.84
+    },
+    {
+      "start_second": 210,
+      "requests": 516,
+      "failures": 0,
+      "p95_ms": 1464.84
+    },
+    {
+      "start_second": 240,
+      "requests": 522,
+      "failures": 0,
+      "p95_ms": 1432.46
+    },
+    {
+      "start_second": 270,
+      "requests": 508,
+      "failures": 0,
+      "p95_ms": 1439.12
+    },
+    {
+      "start_second": 300,
+      "requests": 20,
+      "failures": 0,
+      "p95_ms": 1306.48
+    }
+  ],
+  "insights": {
+    "cache_responses": {
+      "FORCED_MISS": 5019
+    },
+    "postgres_query_ms": {
+      "count": 35133,
+      "p50": 83.71,
+      "p95": 288.95,
+      "p99": 372.35
+    },
+    "postgres_total_ms_per_response": {
+      "count": 5019,
+      "p50": 719.23,
+      "p95": 979.55,
+      "p99": 1257.72
+    }
+  },
+  "scenario": {
+    "monitors": 100,
+    "window": "24h",
+    "cache_mode": "forced-miss",
+    "historical_checks_older_than_one_hour": 139050
+  }
+}

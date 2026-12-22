@@ -1,0 +1,231 @@
+{
+  "host": {
+    "system": "macOS-26.2-arm64-arm-64bit",
+    "cpu": "Apple M5",
+    "logical_cpus": 10,
+    "host_memory_bytes": "17179869184",
+    "docker_cpus": 10,
+    "docker_memory_bytes": 8217059328,
+    "docker_engine": "29.3.1",
+    "generator": "Separate container on the same Docker host",
+    "api": "One Uvicorn process, access logging disabled"
+  },
+  "duration_seconds": 300,
+  "concurrent_clients": 20,
+  "history": "Synthetic checks at one minute intervals for the previous 24h, plus live probes every 10s",
+  "cache": "Warm uses normal 5s TTL. Forced miss skips each Redis read and recomputes, then writes the cache.",
+  "runs": [
+    {
+      "file": "50-1h-warm.json",
+      "monitors": 50,
+      "window": "1h",
+      "cache_mode": "warm",
+      "requests_per_second": 109.06,
+      "p95_ms": 262.97,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "HIT": 31710,
+          "MISS": 1020
+        },
+        "postgres_query_ms": {
+          "count": 7140,
+          "p50": 31.24,
+          "p95": 96.1,
+          "p99": 156.44
+        },
+        "postgres_total_ms_per_response": {
+          "count": 32730,
+          "p50": 0,
+          "p95": 0,
+          "p99": 286.72
+        }
+      }
+    },
+    {
+      "file": "50-1h-forced-miss.json",
+      "monitors": 50,
+      "window": "1h",
+      "cache_mode": "forced-miss",
+      "requests_per_second": 52.89,
+      "p95_ms": 439.72,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "FORCED_MISS": 15881
+        },
+        "postgres_query_ms": {
+          "count": 111167,
+          "p50": 19.61,
+          "p95": 49.03,
+          "p99": 65.74
+        },
+        "postgres_total_ms_per_response": {
+          "count": 15881,
+          "p50": 154.48,
+          "p95": 207.85,
+          "p99": 238.88
+        }
+      }
+    },
+    {
+      "file": "50-24h-warm.json",
+      "monitors": 50,
+      "window": "24h",
+      "cache_mode": "warm",
+      "requests_per_second": 105.06,
+      "p95_ms": 201.02,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "HIT": 30568,
+          "MISS": 1000
+        },
+        "postgres_query_ms": {
+          "count": 7000,
+          "p50": 39.32,
+          "p95": 128.16,
+          "p99": 162.25
+        },
+        "postgres_total_ms_per_response": {
+          "count": 31568,
+          "p50": 0,
+          "p95": 0,
+          "p99": 371.99
+        }
+      }
+    },
+    {
+      "file": "50-24h-forced-miss.json",
+      "monitors": 50,
+      "window": "24h",
+      "cache_mode": "forced-miss",
+      "requests_per_second": 38.95,
+      "p95_ms": 624.87,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "FORCED_MISS": 11702
+        },
+        "postgres_query_ms": {
+          "count": 81914,
+          "p50": 35.51,
+          "p95": 120.24,
+          "p99": 148.74
+        },
+        "postgres_total_ms_per_response": {
+          "count": 11702,
+          "p50": 309.17,
+          "p95": 375.87,
+          "p99": 418.79
+        }
+      }
+    },
+    {
+      "file": "100-1h-warm.json",
+      "monitors": 100,
+      "window": "1h",
+      "cache_mode": "warm",
+      "requests_per_second": 53.36,
+      "p95_ms": 626.27,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "HIT": 15109,
+          "MISS": 940
+        },
+        "postgres_query_ms": {
+          "count": 6580,
+          "p50": 49.37,
+          "p95": 154.02,
+          "p99": 200.0
+        },
+        "postgres_total_ms_per_response": {
+          "count": 16049,
+          "p50": 0,
+          "p95": 257.51,
+          "p99": 551.16
+        }
+      }
+    },
+    {
+      "file": "100-1h-forced-miss.json",
+      "monitors": 100,
+      "window": "1h",
+      "cache_mode": "forced-miss",
+      "requests_per_second": 24.42,
+      "p95_ms": 1140.38,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "FORCED_MISS": 7346
+        },
+        "postgres_query_ms": {
+          "count": 51422,
+          "p50": 44.79,
+          "p95": 110.26,
+          "p99": 149.29
+        },
+        "postgres_total_ms_per_response": {
+          "count": 7346,
+          "p50": 340.77,
+          "p95": 509.05,
+          "p99": 671.73
+        }
+      }
+    },
+    {
+      "file": "100-24h-warm.json",
+      "monitors": 100,
+      "window": "24h",
+      "cache_mode": "warm",
+      "requests_per_second": 44.87,
+      "p95_ms": 1219.73,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "HIT": 12709,
+          "MISS": 800
+        },
+        "postgres_query_ms": {
+          "count": 5600,
+          "p50": 103.82,
+          "p95": 411.53,
+          "p99": 636.79
+        },
+        "postgres_total_ms_per_response": {
+          "count": 13509,
+          "p50": 0,
+          "p95": 614.85,
+          "p99": 1409.25
+        }
+      }
+    },
+    {
+      "file": "100-24h-forced-miss.json",
+      "monitors": 100,
+      "window": "24h",
+      "cache_mode": "forced-miss",
+      "requests_per_second": 16.69,
+      "p95_ms": 1546.72,
+      "failures": 0,
+      "insights": {
+        "cache_responses": {
+          "FORCED_MISS": 5019
+        },
+        "postgres_query_ms": {
+          "count": 35133,
+          "p50": 83.71,
+          "p95": 288.95,
+          "p99": 372.35
+        },
+        "postgres_total_ms_per_response": {
+          "count": 5019,
+          "p50": 719.23,
+          "p95": 979.55,
+          "p99": 1257.72
+        }
+      }
+    }
+  ]
+}
